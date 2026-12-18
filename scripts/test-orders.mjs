@@ -101,7 +101,7 @@ check('customer notified (preparing)', tgCalls.some((c) => c.bot === 'customer' 
 await press(`st:${id}:completed`);
 check('invalid jump preparing→completed ignored', (await statusOf()) === 'preparing');
 tgCalls = []; await press(`st:${id}:ready`);
-check('→ ready, customer told to pick up', (await statusOf()) === 'ready' && tgCalls.some((c) => c.bot === 'customer' && c.body.text.includes('tayyor')));
+check('→ ready, customer told it is on the way', (await statusOf()) === 'ready' && tgCalls.some((c) => c.bot === 'customer' && c.body.text.includes('yetkazilmoqda')));
 tgCalls = []; await press(`st:${id}:completed`);
 const edit = tgCalls.find((c) => c.method === 'editMessageText');
 check('→ completed, buttons removed', (await statusOf()) === 'completed' && edit.body.reply_markup.inline_keyboard.length === 0);

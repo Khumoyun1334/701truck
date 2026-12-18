@@ -214,7 +214,7 @@ export function customerStatusMessage(id: string, status: Status): string | null
     case 'preparing':
       return `👨‍🍳 Buyurtmangiz #${id} tayyorlanmoqda.`;
     case 'ready':
-      return `✅ Buyurtmangiz #${id} tayyor! Olib ketishingiz mumkin. To'lov naqd pul orqali.`;
+      return `🚚 Buyurtmangiz #${id} tayyor va yetkazilmoqda! To'lov naqd pul orqali.`;
     case 'cancelled':
       return `❌ Buyurtmangiz #${id} bekor qilindi. Savollar bo'lsa, restoran bilan bog'laning.`;
     default:
