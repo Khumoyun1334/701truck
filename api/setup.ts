@@ -6,6 +6,18 @@ import { storeEnabled } from './_store.js';
  * Connects the admin bot to /api/admin-webhook and reports what is configured. Safe to open again.
  */
 export async function GET(request: Request) {
+  try {
+    return await run(request);
+  } catch (e) {
+    console.error('[setup]', e);
+    return new Response(JSON.stringify({ ok: false, error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) }, null, 2), {
+      status: 500,
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+    });
+  }
+}
+
+async function run(request: Request) {
   const url = new URL(request.url);
   const secret = env.webhookSecret();
   const out = (data: unknown, status = 200) =>
@@ -32,11 +44,11 @@ export async function GET(request: Request) {
   const me = await tg<{ username: string }>(adminToken, 'getMe', {});
   return out({
     ok: hook.ok,
-    adminBot: me.result ? `@${me.result.username}` : null,
+    adminBot: me.result ? `@${me.result.username}` : me.description,
     webhook: hook.ok ? `${url.origin}/api/admin-webhook` : hook.description,
     checks,
     next: hook.ok
       ? "Admin botga /start yozing — u chat ID'ingizni yuboradi. Uni ADMIN_CHAT_ID ga yozing."
-      : 'Token to\'g\'riligini tekshiring.',
+      : "Telegram tokenni rad etdi. ADMIN_BOT_TOKEN to'g'ri nusxalanganini tekshiring (bo'sh joy, qo'shtirnoqsiz).",
   });
 }
