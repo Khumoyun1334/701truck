@@ -52,19 +52,19 @@ async function run(request: Request) {
     });
   }
 
-  // The customer bot must not point at the admin webhook (happens if the tokens were swapped once).
+  // The customer bot answers /start with a button that opens the Mini App.
   const customerToken = env.customerToken();
   let customerBot: string | null = null;
-  let customerWebhookRemoved = false;
+  let customerWebhook: string | null = null;
   if (customerToken && customerToken !== adminToken) {
-    const [cme, cinfo] = await Promise.all([
-      tg<{ username: string }>(customerToken, 'getMe', {}),
-      tg<{ url?: string }>(customerToken, 'getWebhookInfo', {}),
-    ]);
+    const cme = await tg<{ username: string }>(customerToken, 'getMe', {});
     customerBot = cme.result ? `@${cme.result.username}` : cme.description ?? null;
-    if (cinfo.result?.url?.endsWith('/api/admin-webhook')) {
-      customerWebhookRemoved = (await tg(customerToken, 'deleteWebhook', { drop_pending_updates: true })).ok;
-    }
+    const customerHook = await tg(customerToken, 'setWebhook', {
+      url: `${url.origin}/api/customer-webhook`,
+      secret_token: secret,
+      allowed_updates: ['message'],
+    });
+    customerWebhook = customerHook.ok ? `${url.origin}/api/customer-webhook` : customerHook.description ?? 'failed';
   }
 
   const hook = await tg(adminToken, 'setWebhook', {
@@ -78,7 +78,7 @@ async function run(request: Request) {
     ok: hook.ok,
     adminBot: me.result ? `@${me.result.username}` : me.description,
     customerBot,
-    ...(customerWebhookRemoved ? { customerWebhookRemoved } : {}),
+    customerWebhook,
     ...(customerToken === adminToken ? { warning: 'CUSTOMER_BOT_TOKEN va ADMIN_BOT_TOKEN bir xil — ikki xil bot bo\'lishi kerak' } : {}),
     webhook: hook.ok ? `${url.origin}/api/admin-webhook` : hook.description,
     checks,

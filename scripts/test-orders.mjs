@@ -114,9 +114,18 @@ check('/start replies with chat id', tgCalls[0]?.body.text.includes('<code>4242<
 // 5. setup
 tgCalls = [];
 r = await res(await setup(new Request('https://701truck.vercel.app/api/setup?key=hooksecret')));
-const sw = tgCalls.find((c) => c.method === 'setWebhook');
+const sw = tgCalls.find((c) => c.method === 'setWebhook' && c.bot === 'admin');
 check('setup sets admin webhook', r.status === 200 && sw?.bot === 'admin' && sw.body.url === 'https://701truck.vercel.app/api/admin-webhook' && sw.body.secret_token === 'hooksecret');
 check('setup needs key', (await setup(new Request('https://x/api/setup?key=no'))).status === 403);
+
+// 5b. customer bot /start
+const { POST: customerHook } = await load('/api/customer-webhook.ts');
+tgCalls = [];
+await customerHook(new Request('https://701truck.vercel.app/api/customer-webhook', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': 'hooksecret' },
+  body: JSON.stringify({ message: { chat: { id: 777, type: 'private' }, from: { first_name: 'Ali' }, text: '/start' } }) }));
+const welcome = tgCalls[0];
+check('customer /start → welcome with Mini App button', welcome?.bot === 'customer' && welcome.body.reply_markup.inline_keyboard[0][0].web_app.url === 'https://701truck.vercel.app/');
+check('setup sets customer webhook', sw && tgCalls !== null && (await (async () => { tgCalls = []; await setup(new Request('https://701truck.vercel.app/api/setup?key=hooksecret')); return tgCalls.some((c) => c.bot === 'customer' && c.method === 'setWebhook' && c.body.url.endsWith('/api/customer-webhook')); })()));
 
 // 6. rejections
 const code = async (b) => (await orders(req(b))).status;
