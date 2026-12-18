@@ -56,6 +56,7 @@ async function run(request: Request) {
   const customerToken = env.customerToken();
   let customerBot: string | null = null;
   let customerWebhook: string | null = null;
+  let menuButton: string | null = null;
   if (customerToken && customerToken !== adminToken) {
     const cme = await tg<{ username: string }>(customerToken, 'getMe', {});
     customerBot = cme.result ? `@${cme.result.username}` : cme.description ?? null;
@@ -64,6 +65,12 @@ async function run(request: Request) {
       secret_token: secret,
       allowed_updates: ['message'],
     });
+    // Persistent "Menyu" button next to the message field that opens the Mini App.
+    const appUrl = (process.env.MINI_APP_URL || `${url.origin}/`).trim();
+    const menu = await tg(customerToken, 'setChatMenuButton', {
+      menu_button: { type: 'web_app', text: 'Menyu', web_app: { url: appUrl } },
+    });
+    menuButton = menu.ok ? appUrl : menu.description ?? 'failed';
     customerWebhook = customerHook.ok ? `${url.origin}/api/customer-webhook` : customerHook.description ?? 'failed';
   }
 
@@ -79,6 +86,7 @@ async function run(request: Request) {
     adminBot: me.result ? `@${me.result.username}` : me.description,
     customerBot,
     customerWebhook,
+    menuButton,
     ...(customerToken === adminToken ? { warning: 'CUSTOMER_BOT_TOKEN va ADMIN_BOT_TOKEN bir xil — ikki xil bot bo\'lishi kerak' } : {}),
     webhook: hook.ok ? `${url.origin}/api/admin-webhook` : hook.description,
     checks,

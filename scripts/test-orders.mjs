@@ -125,7 +125,7 @@ await customerHook(new Request('https://701truck.vercel.app/api/customer-webhook
   body: JSON.stringify({ message: { chat: { id: 777, type: 'private' }, from: { first_name: 'Ali' }, text: '/start' } }) }));
 const welcome = tgCalls[0];
 check('customer /start → welcome with Mini App button', welcome?.bot === 'customer' && welcome.body.reply_markup.inline_keyboard[0][0].web_app.url === 'https://701truck.vercel.app/');
-check('setup sets customer webhook', sw && tgCalls !== null && (await (async () => { tgCalls = []; await setup(new Request('https://701truck.vercel.app/api/setup?key=hooksecret')); return tgCalls.some((c) => c.bot === 'customer' && c.method === 'setWebhook' && c.body.url.endsWith('/api/customer-webhook')); })()));
+check('setup sets customer webhook', sw && tgCalls !== null && (await (async () => { tgCalls = []; await setup(new Request('https://701truck.vercel.app/api/setup?key=hooksecret')); return tgCalls.some((c) => c.bot === 'customer' && c.method === 'setWebhook' && c.body.url.endsWith('/api/customer-webhook')) && tgCalls.some((c) => c.bot === 'customer' && c.method === 'setChatMenuButton' && c.body.menu_button.web_app.url === 'https://701truck.vercel.app/'); })()));
 
 // 6. rejections
 const code = async (b) => (await orders(req(b))).status;
