@@ -20,7 +20,7 @@ export const restaurant = {
 } as const;
 
 export const CASH_NOTICE =
-  "To'lov buyurtma yetkazib berilganda kuryerga naqd pul orqali amalga oshiriladi.";
+  "Yetkazib berish bepul. To'lov buyurtma yetkazilganda kuryerga naqd pul orqali amalga oshiriladi.";
 
 export const DEMO_ORDER_NOTICE =
   "Bu demo buyurtma. U restoranga yuborilmaydi — faqat qurilmangizda saqlanadi.";

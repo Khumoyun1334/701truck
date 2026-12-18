@@ -78,7 +78,7 @@ function Hero() {
           <div className="mt-5 grid grid-cols-3 gap-2 text-center">
             {[
               { icon: Clock3, label: restaurant.hours.is24h ? '24/7' : restaurant.hours.label, sub: 'ochiq' },
-              { icon: MapPin, label: 'Yetkazib', sub: 'berish' },
+              { icon: MapPin, label: 'Bepul', sub: 'yetkazish' },
               { icon: Banknote, label: 'Naqd pul', sub: "to'lov" },
             ].map(({ icon: Icon, label, sub }) => (
               <div key={label} className="rounded-2xl border border-white/[0.06] bg-card/70 px-2 py-3">
@@ -229,7 +229,7 @@ function InfoSection() {
             <Clock3 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-red" />
             <div>
               <p className="font-semibold">{restaurant.hours.label}</p>
-              <p className="text-xs text-muted">Yetkazib berish</p>
+              <p className="text-xs text-muted">Bepul yetkazib berish</p>
             </div>
           </div>
           <div className="flex gap-3">

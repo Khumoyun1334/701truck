@@ -187,7 +187,7 @@ export function adminMessage(id: string, order: PricedOrder, user: TgUser, statu
     '',
     ...lines,
     '',
-    `<b>Jami: ${fmt(order.total)}</b> · naqd pul`,
+    `<b>Jami: ${fmt(order.total)}</b> · naqd pul · yetkazish bepul`,
     `🕒 Yetkazish: <b>${esc(order.pickupLabel)}</b>`,
     '',
     `👤 ${esc(order.customer.fullName)}`,
@@ -209,6 +209,7 @@ export function customerMessage(id: string, order: PricedOrder) {
     '',
     `Jami: <b>${fmt(order.total)}</b>`,
     `Yetkazish: ${esc(order.pickupLabel)}`,
+    `Yetkazib berish: bepul`,
     `To'lov: naqd pul, yetkazib berilganda.`,
   ].join('\n');
 }

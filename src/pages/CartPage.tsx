@@ -20,6 +20,10 @@ export function OrderTotals({ subtotal, total }: { subtotal: number; total: numb
         <span>Mahsulotlar</span>
         <span className="font-semibold text-white">{formatPrice(subtotal)}</span>
       </div>
+      <div className="flex justify-between text-muted">
+        <span>Yetkazib berish</span>
+        <span className="font-semibold text-success">Bepul</span>
+      </div>
       <div className="h-px bg-white/8" />
       <div className="flex items-baseline justify-between">
         <span className="font-bold">Jami</span>
@@ -143,7 +147,7 @@ export default function CartPage() {
           <OrderTotals subtotal={subtotal} total={total} />
           <div className="mt-4 flex gap-2.5 rounded-2xl bg-surface p-3 text-xs leading-relaxed text-muted">
             <Store className="h-4 w-4 shrink-0 text-red" />
-            <span>Yetkazib berish. {CASH_NOTICE}</span>
+            <span>{CASH_NOTICE}</span>
           </div>
         </div>
 
