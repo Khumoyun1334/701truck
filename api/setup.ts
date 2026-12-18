@@ -1,0 +1,42 @@
+import { env, tg } from './_telegram.js';
+import { storeEnabled } from './_store.js';
+
+/**
+ * GET /api/setup?key=<ADMIN_WEBHOOK_SECRET>
+ * Connects the admin bot to /api/admin-webhook and reports what is configured. Safe to open again.
+ */
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const secret = env.webhookSecret();
+  const out = (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data, null, 2), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+
+  if (!secret || url.searchParams.get('key') !== secret) {
+    return out({ ok: false, error: "key noto'g'ri yoki ADMIN_WEBHOOK_SECRET sozlanmagan" }, 403);
+  }
+  const adminToken = env.adminToken();
+  const checks = {
+    CUSTOMER_BOT_TOKEN: !!env.customerToken(),
+    ADMIN_BOT_TOKEN: !!adminToken,
+    ADMIN_CHAT_ID: env.adminChats().length > 0,
+    redis: storeEnabled(),
+  };
+  if (!adminToken) return out({ ok: false, checks, error: 'ADMIN_BOT_TOKEN sozlanmagan' }, 400);
+
+  const hook = await tg(adminToken, 'setWebhook', {
+    url: `${url.origin}/api/admin-webhook`,
+    secret_token: secret,
+    allowed_updates: ['message', 'callback_query'],
+    drop_pending_updates: true,
+  });
+  const me = await tg<{ username: string }>(adminToken, 'getMe', {});
+  return out({
+    ok: hook.ok,
+    adminBot: me.result ? `@${me.result.username}` : null,
+    webhook: hook.ok ? `${url.origin}/api/admin-webhook` : hook.description,
+    checks,
+    next: hook.ok
+      ? "Admin botga /start yozing — u chat ID'ingizni yuboradi. Uni ADMIN_CHAT_ID ga yozing."
+      : 'Token to\'g\'riligini tekshiring.',
+  });
+}

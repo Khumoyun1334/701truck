@@ -73,6 +73,10 @@ body {
   padding-top: calc(var(--safe-top) + 0.75rem);
 }
 
+@utility pb-safe {
+  padding-bottom: calc(var(--safe-bottom) + 1rem);
+}
+
 @utility pb-nav {
   padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 1.5rem);
 }

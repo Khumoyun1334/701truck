@@ -16,6 +16,15 @@ import { formatDateTime, formatPrice } from '../lib/format';
 import { confirmAction, haptic } from '../lib/telegram';
 import type { Order } from '../types';
 
+const statusTone: Record<Order['status'], string> = {
+  demo: '',
+  received: 'border-white/15 bg-white/[0.06] text-white/80',
+  preparing: 'border-warn/30 bg-warn/10 text-warn',
+  ready: 'border-success/40 bg-success/15 text-success',
+  completed: 'border-white/10 bg-white/[0.04] text-muted',
+  cancelled: 'border-red/30 bg-red/10 text-red',
+};
+
 function OrderItem({ order }: { order: Order }) {
   const [open, setOpen] = useState(false);
   const add = useCartStore((s) => s.add);
@@ -44,7 +53,13 @@ function OrderItem({ order }: { order: Order }) {
             <p className="font-display text-[15px] font-bold tracking-wide">{order.id}</p>
             <p className="mt-0.5 text-xs text-muted">{formatDateTime(order.createdAt)}</p>
           </div>
-          <DemoBadge label={statusLabel[order.status].split(' ')[0]} />
+          {order.isDemo ? (
+            <DemoBadge />
+          ) : (
+            <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] ${statusTone[order.status]}`}>
+              {statusLabel[order.status]}
+            </span>
+          )}
         </div>
         <div className="mt-3.5 flex items-center gap-2">
           <div className="flex -space-x-2.5">
@@ -95,20 +110,25 @@ export default function OrdersPage() {
 
   useEffect(() => {
     void load();
+    // Keep statuses fresh while the page is open (e.g. "Tayyor").
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, 20000);
+    return () => clearInterval(t);
   }, [load]);
 
   return (
     <div>
       <PageHeader
         title="Buyurtmalar"
-        subtitle={orders.length ? `${orders.length} ta demo buyurtma` : 'Buyurtmalar tarixi'}
+        subtitle={orders.length ? `${orders.length} ta buyurtma` : 'Buyurtmalar tarixi'}
         right={
           orders.length > 0 ? (
             <button
               type="button"
               aria-label="Tarixni tozalash"
               onClick={async () => {
-                if (await confirmAction("Barcha demo buyurtmalar tarixini o'chirasizmi?")) {
+                if (await confirmAction("Buyurtmalar tarixini shu qurilmadan o'chirasizmi?")) {
                   haptic.impact('heavy');
                   void clearHistory();
                 }
@@ -133,7 +153,9 @@ export default function OrdersPage() {
         />
       ) : (
         <div className="space-y-4 px-5">
-          <DemoNotice>Bu ro'yxatdagi barcha buyurtmalar demo rejimida yaratilgan va restoranga yuborilmagan.</DemoNotice>
+          {orders.some((o) => o.isDemo) && (
+            <DemoNotice>"Demo" belgili buyurtmalar brauzer rejimida yaratilgan va restoranga yuborilmagan.</DemoNotice>
+          )}
           <ul className="space-y-3">
             {orders.map((o) => (
               <OrderItem key={o.id} order={o} />

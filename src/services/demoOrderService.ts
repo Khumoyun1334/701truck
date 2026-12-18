@@ -1,22 +1,8 @@
 import type { CreateOrderInput, Order } from '../types';
 import type { OrderService } from './orderService';
+import { addToHistory, clearHistory, readHistory } from './orderHistory';
 
-const KEY = '701truck:demo-orders';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function read(): Order[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    const parsed = raw ? (JSON.parse(raw) as Order[]) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function write(orders: Order[]) {
-  localStorage.setItem(KEY, JSON.stringify(orders.slice(0, 50)));
-}
 
 /** "DEMO-701-4F7K2" — clearly marked so it can never be mistaken for a real order number. */
 function generateDemoId() {
@@ -46,22 +32,23 @@ export const demoOrderService: OrderService = {
       pickupLabel: input.pickupLabel,
       paymentMethod: input.paymentMethod,
       notes: input.notes,
+      location: input.location ?? null,
       status: 'demo',
       isDemo: true,
     };
-    write([order, ...read()]);
+    addToHistory(order);
     return order;
   },
 
   async listOrders() {
-    return read();
+    return readHistory();
   },
 
   async getOrder(id: string) {
-    return read().find((o) => o.id === id) ?? null;
+    return readHistory().find((o) => o.id === id) ?? null;
   },
 
   async clearHistory() {
-    localStorage.removeItem(KEY);
+    clearHistory();
   },
 };

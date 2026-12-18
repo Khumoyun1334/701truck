@@ -73,6 +73,11 @@ export interface CustomerInfo {
 /** Status values a real backend could return later. The demo only ever uses `demo`. */
 export type OrderStatus = 'demo' | 'received' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
 export interface Order {
   id: string;
   createdAt: string; // ISO
@@ -84,6 +89,8 @@ export interface Order {
   pickupLabel: string;
   paymentMethod: PaymentMethod;
   notes: string;
+  /** Point the customer picked on the map (optional). */
+  location?: GeoPoint | null;
   status: OrderStatus;
   /** true for every order created by the frontend-only demo service */
   isDemo: boolean;
@@ -96,4 +103,5 @@ export interface CreateOrderInput {
   pickupLabel: string;
   notes: string;
   paymentMethod: PaymentMethod;
+  location?: GeoPoint | null;
 }

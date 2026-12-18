@@ -10,7 +10,7 @@ export const statusLabel: Record<Order['status'], string> = {
   received: 'Qabul qilindi',
   preparing: 'Tayyorlanmoqda',
   ready: 'Tayyor',
-  completed: 'Yakunlandi',
+  completed: 'Berildi',
   cancelled: 'Bekor qilindi',
 };
 

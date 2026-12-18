@@ -33,7 +33,7 @@ export default function OrderSuccessPage() {
       <EmptyState
         icon={<SearchX className="h-10 w-10" />}
         title="Buyurtma topilmadi"
-        text="Bu demo buyurtma ushbu qurilmada saqlanmagan."
+        text="Bu buyurtma ushbu qurilmada saqlanmagan."
         action={<Button block onClick={() => navigate('/orders')}>Buyurtmalar tarixi</Button>}
       />
     );
@@ -45,18 +45,22 @@ export default function OrderSuccessPage() {
         {fresh ? <SuccessBurst /> : null}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: fresh ? 0.55 : 0, duration: 0.5 }}>
           <h1 className="mt-4 font-display text-[26px] font-extrabold leading-tight">
-            {fresh ? 'Demo buyurtma yaratildi!' : 'Buyurtma tafsilotlari'}
+            {!fresh ? 'Buyurtma tafsilotlari' : order.isDemo ? 'Demo buyurtma yaratildi!' : 'Buyurtma yuborildi!'}
           </h1>
           <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted">
-            Buyurtma ma'lumotlari faqat shu qurilmada saqlandi. Restoran bu buyurtmani olmagan.
+            {order.isDemo
+              ? "Buyurtma ma'lumotlari faqat shu qurilmada saqlandi. Restoran bu buyurtmani olmagan."
+              : `Buyurtmangiz 701 TRUCK'ga yuborildi. Belgilangan vaqtda kelib, olib keting.`}
           </p>
         </motion.div>
       </div>
 
       <motion.div className="mt-7 space-y-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: fresh ? 0.75 : 0.05, duration: 0.5 }}>
-        <DemoNotice>
-          <strong className="font-bold">Diqqat:</strong> {DEMO_ORDER_NOTICE} Haqiqiy buyurtma uchun restoran bilan bog'laning.
-        </DemoNotice>
+        {order.isDemo && (
+          <DemoNotice>
+            <strong className="font-bold">Diqqat:</strong> {DEMO_ORDER_NOTICE} Haqiqiy buyurtma uchun ilovani Telegram bot orqali oching.
+          </DemoNotice>
+        )}
         <OrderSummaryCard order={order} />
         <p className="text-center text-xs leading-relaxed text-muted">{CASH_NOTICE}</p>
         <div className="grid grid-cols-2 gap-3 pb-2">

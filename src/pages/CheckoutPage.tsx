@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Banknote, Check, Clock3, MapPin, NotebookPen, Phone, ShieldCheck, User } from 'lucide-react';
+import { Banknote, Check, Clock3, Loader2, MapPin, MapPinned, Pencil, X, NotebookPen, Phone, ShieldCheck, User } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { TextArea, TextField } from '../components/ui/Field';
 import { Button } from '../components/ui/Button';
@@ -18,6 +18,9 @@ import { haptic } from '../lib/telegram';
 import { useTelegramMainButton } from '../hooks/useTelegramButtons';
 import { CASH_NOTICE, DEMO_ORDER_NOTICE, restaurant } from '../config/restaurant';
 import { orderService } from '../services';
+import type { GeoPoint } from '../types';
+
+const MapPicker = lazy(() => import('../components/checkout/MapPicker'));
 
 interface Errors {
   fullName?: string;
@@ -51,6 +54,8 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState(profile.phone || '+998');
   const [pickup, setPickup] = useState(slots[0]?.value ?? '');
   const [notes, setNotes] = useState(cartNote);
+  const [location, setLocation] = useState<GeoPoint | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const placed = useRef(false);
@@ -82,6 +87,7 @@ export default function CheckoutPage() {
         pickupTime: slot.value,
         pickupLabel: pickupLabelFor(slot),
         notes: notes.trim(),
+        location,
         paymentMethod: 'cash',
       });
       profile.setProfile({ fullName: fullName.trim(), phone });
@@ -96,8 +102,8 @@ export default function CheckoutPage() {
   };
 
   const native = useTelegramMainButton({
-    text: `Buyurtmani tasdiqlash (demo) · ${formatPrice(total)}`,
-    visible: count > 0,
+    text: `${orderService.isDemo ? 'Buyurtmani tasdiqlash (demo)' : 'Buyurtmani yuborish'} · ${formatPrice(total)}`,
+    visible: count > 0 && !mapOpen,
     loading: submitting,
     onClick: submit,
   });
@@ -181,7 +187,46 @@ export default function CheckoutPage() {
           {errors.pickup && <p className="mt-2 text-xs font-medium text-red">{errors.pickup}</p>}
         </Section>
 
-        <Section step={3} title="To'lov usuli">
+        <Section step={3} title="Joylashuv (ixtiyoriy)">
+          {location ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-red/15 text-red">
+                <MapPinned className="h-5.5 w-5.5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold">Joylashuv belgilandi</p>
+                <p className="truncate text-xs text-muted">
+                  {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
+                </p>
+              </div>
+              <button type="button" onClick={() => setMapOpen(true)} aria-label="Joylashuvni o'zgartirish" className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06]">
+                <Pencil className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => setLocation(null)} aria-label="Joylashuvni olib tashlash" className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06]">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                setMapOpen(true);
+              }}
+              className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-white/15 p-3.5 text-left transition hover:border-red/60"
+            >
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-red">
+                <MapPin className="h-5.5 w-5.5" />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-bold">Xaritada belgilash</p>
+                <p className="text-xs text-muted">Restoran qayerdan kelayotganingizni biladi</p>
+              </div>
+            </button>
+          )}
+        </Section>
+
+        <Section step={4} title="To'lov usuli">
           <div className="flex items-center gap-3.5 rounded-2xl border border-red bg-red/10 p-3.5" role="radio" aria-checked="true">
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-red/20 text-red">
               <Banknote className="h-5.5 w-5.5" />
@@ -200,7 +245,7 @@ export default function CheckoutPage() {
           </p>
         </Section>
 
-        <Section step={4} title="Izoh (ixtiyoriy)">
+        <Section step={5} title="Izoh (ixtiyoriy)">
           <TextArea
             id="notes"
             label="Buyurtma uchun izoh"
@@ -238,11 +283,33 @@ export default function CheckoutPage() {
 
         {!native && (
           <Button block size="lg" loading={submitting} onClick={submit} icon={<Check className="h-5 w-5" />}>
-            Buyurtmani tasdiqlash (demo)
+            {orderService.isDemo ? 'Buyurtmani tasdiqlash (demo)' : 'Buyurtmani yuborish'}
           </Button>
         )}
-        <p className="pb-2 text-center text-[11px] text-muted">Tasdiqlash tugmasi demo buyurtma yaratadi va uni faqat shu qurilmada saqlaydi.</p>
+        <p className="pb-2 text-center text-[11px] text-muted">
+          {orderService.isDemo
+            ? 'Tasdiqlash tugmasi demo buyurtma yaratadi va uni faqat shu qurilmada saqlaydi.'
+            : "Buyurtma Telegram orqali to'g'ridan-to'g'ri 701 TRUCK'ga yuboriladi."}
+        </p>
       </div>
+      {mapOpen && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[60] grid place-items-center bg-bg">
+              <Loader2 className="h-7 w-7 animate-spin text-red" />
+            </div>
+          }
+        >
+          <MapPicker
+            initial={location}
+            onClose={() => setMapOpen(false)}
+            onConfirm={(p) => {
+              setLocation(p);
+              setMapOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

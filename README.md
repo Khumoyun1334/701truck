@@ -2,11 +2,11 @@
 
 Premium black-and-red ordering app for **701 TRUCK — Coffee & Fast Food**, built as a Telegram Mini App.
 
-- **Frontend only.** There is no backend or database server.
+- **Orders go to Telegram.** Inside Telegram, orders are sent by a small Vercel Function (`api/orders.ts`) to the restaurant's Telegram chat. There is no database.
 - **Pickup only.** Customers collect their orders; there is no delivery.
 - **Cash only.** Payment is made in cash at pickup.
 - **Real menu.** Fast food and Coffee items and prices come from the official 701 TRUCK menu. Coffee has two sizes (Katta / Kichkina).
-- **Demo orders.** Orders are saved in the browser's `localStorage` and are **not sent to the restaurant**. The UI says so on the checkout, confirmation and history screens.
+- **Demo orders in a normal browser.** Outside Telegram the app uses demo orders, which are saved in `localStorage` and **not sent to the restaurant**. The UI labels them "Demo".
 
 ## Features
 
@@ -45,9 +45,10 @@ Other scripts:
 npm run build      # type-check + production build into dist/
 npm run preview    # serve dist/ locally
 npm run typecheck
+npm run test:api   # tests the order flow with fake tokens
 ```
 
-No environment variables are needed, so there is no `.env.example`.
+Environment variables are listed in `.env.example`. The server ones are set in Vercel, not in a file.
 
 ## Project structure
 
@@ -59,9 +60,12 @@ src/
   data/images.ts            Photo URLs
   types/                    Shared TypeScript types
   services/
-    orderService.ts         OrderService interface (the backend contract)
-    demoOrderService.ts     localStorage implementation (current)
+    orderService.ts         OrderService interface
+    apiOrderService.ts      Real orders → /api/orders (inside Telegram)
+    demoOrderService.ts     Demo orders (normal browser)
+    orderHistory.ts         Order history in localStorage
     index.ts                Picks the active implementation
+api/                        Vercel Functions (see "Orders: customer bot + admin bot")
   store/                    Zustand stores: cart, orders, profile, ui
   lib/                      telegram.ts, format.ts, pickup.ts, webgl.ts
   hooks/                    Telegram BackButton/MainButton, reduced motion, in-view
@@ -104,24 +108,46 @@ Opening hours are set to **24/7** (`hours.is24h` in `src/config/restaurant.ts`),
 - If a 3D chunk fails to load or crashes, an error boundary shows the static fallback.
 - No external 3D assets, HDRs or fonts are downloaded for the scene.
 
-## Connecting a real backend later
+## Orders: customer bot + admin bot
 
-All order logic goes through the `OrderService` interface in `src/services/orderService.ts`:
-
-```ts
-interface OrderService {
-  readonly isDemo: boolean;
-  createOrder(input: CreateOrderInput): Promise<Order>;
-  listOrders(): Promise<Order[]>;
-  getOrder(id: string): Promise<Order | null>;
-  clearHistory(): Promise<void>;
-}
+```
+Customer bot (Mini App) ──POST /api/orders──▶ Vercel Function ──▶ Admin bot chat
+                                             │ 1. verify initData (CUSTOMER_BOT_TOKEN)   text order + Google Maps link
+                                             │ 2. recompute prices (api/_menu.ts)         [Tayyorlanmoqda] [Bekor qilish]
+                                             │ 3. save in Upstash Redis                         │
+                                             └ 4. confirmation via customer bot                 │ button press
+Customer "Buyurtmalar" page ◀── /api/my-orders ◀── Redis ◀── /api/admin-webhook ◀───────────────┘
+                                                              + customer bot message ("tayyor!")
 ```
 
-1. Create `src/services/apiOrderService.ts` that implements it with `fetch` calls to your API. Send `window.Telegram.WebApp.initData` with each request.
-2. **Validate `initData` on the server** with your bot token. `initDataUnsafe` is not verified and must not be trusted.
-3. Export it from `src/services/index.ts` instead of `demoOrderService`, and set `isDemo: false`. The demo notices disappear automatically.
-4. Order statuses (`received`, `preparing`, `ready`, …) are already in the `OrderStatus` type and in the UI labels.
+- **Two bots.** The customer bot opens the Mini App. The admin bot is a separate bot without a Mini App: it only receives orders as text messages.
+- **Admin message:** items, total, pickup time, name, phone, Telegram link, note, and a Google Maps link to the point the customer picked (location is optional).
+- **Status buttons:** Yangi → Tayyorlanmoqda → Tayyor → Berildi, or Bekor qilish. Pressing one updates the message for every admin chat, saves the status, and tells the customer through the customer bot (preparing, ready, cancelled). Only chats or users listed in `ADMIN_CHAT_ID` can press them.
+- **Customer side:** the Orders page fetches statuses from `/api/my-orders` (verified with initData) and refreshes every 20 seconds.
+- **Security:** customer requests need a valid Telegram `initData` signature under 24 hours old. Browser prices are ignored. The admin webhook needs Telegram's secret-token header.
+- **Without Redis** orders still reach the admin bot, but without status buttons.
+- **The map** is Leaflet with OpenStreetMap tiles (no API key). "Mening joylashuvim" uses Telegram's LocationManager, or browser geolocation.
+- **`api/_menu.ts` is generated** from `src/data/products.ts` (`npm run sync-menu`, run automatically by `npm run build`).
+- **Tests:** `npm run test:api` runs the whole flow with fake tokens, a mocked Telegram API and in-memory Redis.
+
+### Files
+
+| File | Purpose |
+| --- | --- |
+| `api/orders.ts` | Receives orders from the Mini App |
+| `api/admin-webhook.ts` | Admin bot updates: status buttons, `/start` shows the chat id |
+| `api/my-orders.ts` | Order statuses for the customer |
+| `api/setup.ts` | `GET /api/setup?key=<ADMIN_WEBHOOK_SECRET>` connects the admin bot webhook |
+| `api/_lib.ts`, `_store.ts`, `_redis.ts`, `_telegram.ts` | Shared helpers (not endpoints) |
+
+### Setup
+
+1. Create the admin bot in @BotFather (`/newbot`). No Mini App is needed for it.
+2. Vercel → **Storage** → **Upstash for Redis** → create and connect it to the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+3. Vercel → **Settings → Environment Variables**: `CUSTOMER_BOT_TOKEN`, `ADMIN_BOT_TOKEN`, `ADMIN_WEBHOOK_SECRET` (any long random string). Redeploy.
+4. Open `https://<your-domain>/api/setup?key=<ADMIN_WEBHOOK_SECRET>`. It connects the admin bot.
+5. Send `/start` to the admin bot. It replies with your chat id. For a staff group, add the bot to the group and send `/id` there.
+6. Add `ADMIN_CHAT_ID` with that id (several can be comma-separated) and redeploy.
 
 ## Deployment
 
@@ -153,5 +179,5 @@ The bot itself (commands, order notifications to staff) and a real order API are
 | --- | --- |
 | `701truck:cart` | Cart lines and order note |
 | `701truck:profile` | Demo profile (name, phone) |
-| `701truck:demo-orders` | Demo order history (last 50) |
+| `701truck:orders` | Order history on this device (last 50, real and demo) |
 | `701truck:intro-seen` (session) | Whether the intro has played this session |

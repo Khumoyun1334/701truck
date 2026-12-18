@@ -58,6 +58,15 @@ interface TelegramWebApp {
   offEvent(e: string, cb: () => void): void;
   BackButton: { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void };
   MainButton: BottomButton;
+  LocationManager?: {
+    isInited: boolean;
+    isLocationAvailable: boolean;
+    isAccessRequested: boolean;
+    isAccessGranted: boolean;
+    init(cb?: () => void): void;
+    getLocation(cb: (data: { latitude: number; longitude: number } | null) => void): void;
+    openSettings(): void;
+  };
   HapticFeedback?: {
     impactOccurred(s: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
     notificationOccurred(t: 'error' | 'success' | 'warning'): void;
@@ -151,4 +160,30 @@ export function confirmAction(message: string): Promise<boolean> {
     return new Promise((resolve) => wa.showConfirm!(message, resolve));
   }
   return Promise.resolve(window.confirm(message));
+}
+
+/**
+ * Device location: Telegram LocationManager inside Telegram (Bot API 8.0+), browser geolocation otherwise.
+ * Resolves null when the user refuses or location is unavailable.
+ */
+export function getDeviceLocation(): Promise<{ lat: number; lng: number } | null> {
+  const lm = getWebApp()?.LocationManager;
+  const browser = () =>
+    new Promise<{ lat: number; lng: number } | null>((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      );
+    });
+  if (!lm) return browser();
+  return new Promise((resolve) => {
+    const read = () => {
+      if (!lm.isLocationAvailable) return browser().then(resolve);
+      lm.getLocation((d) => resolve(d ? { lat: d.latitude, lng: d.longitude } : null));
+    };
+    if (lm.isInited) read();
+    else lm.init(read);
+  });
 }
