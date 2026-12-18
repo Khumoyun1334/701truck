@@ -35,6 +35,23 @@ async function run(request: Request) {
   };
   if (!adminToken) return out({ ok: false, checks, error: 'ADMIN_BOT_TOKEN sozlanmagan' }, 400);
 
+  // ?check=1 — only report the webhook state, change nothing.
+  if (url.searchParams.has('check')) {
+    const [me, info] = await Promise.all([
+      tg<{ username: string }>(adminToken, 'getMe', {}),
+      tg<Record<string, unknown>>(adminToken, 'getWebhookInfo', {}),
+    ]);
+    const i = info.result ?? {};
+    return out({
+      adminBot: me.result ? `@${me.result.username}` : me.description,
+      webhookUrl: i.url || null,
+      pendingUpdates: i.pending_update_count ?? null,
+      lastError: i.last_error_message ?? null,
+      lastErrorAt: typeof i.last_error_date === 'number' ? new Date(i.last_error_date * 1000).toISOString() : null,
+      checks,
+    });
+  }
+
   const hook = await tg(adminToken, 'setWebhook', {
     url: `${url.origin}/api/admin-webhook`,
     secret_token: secret,

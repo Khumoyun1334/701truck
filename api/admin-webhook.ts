@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   if (update.message?.text && /^\/(start|id)\b/.test(update.message.text)) {
     const chat = update.message.chat;
     const allowed = admins.includes(String(chat.id));
-    await sendHtml(
+    const sent = await sendHtml(
       token,
       chat.id,
       [
@@ -44,6 +44,7 @@ export async function POST(request: Request) {
           : "Buyurtmalar shu yerga kelishi uchun bu raqamni Vercel'dagi ADMIN_CHAT_ID ga yozing va qayta joylang.",
       ].join('\n'),
     );
+    if (!sent.ok) console.error('[admin-webhook] /start reply failed', sent.description);
     return ok();
   }
 
