@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       `👋 Assalomu alaykum${name}!`,
       '',
       `<b>701 TRUCK — Coffee & Fast Food</b> 🚚`,
-      '24/7 ochiq · olib ketish · naqd to\'lov',
+      '24/7 ochiq · yetkazib berish · naqd to\'lov',
       '',
       "Menyuni ochib, buyurtma bering. Buyurtma holati haqida shu yerga xabar yuboramiz.",
     ].join('\n'),

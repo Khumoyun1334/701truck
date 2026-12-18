@@ -87,7 +87,7 @@ export function createSideLivery(withWindow: boolean) {
 
     ctx.fillStyle = 'rgba(161,161,170,0.9)';
     ctx.font = `600 ${withWindow ? 34 : 42}px ${SANS}`;
-    ctx.fillText('PICKUP  •  OLIB KETISH', cx, h * (withWindow ? 0.67 : 0.68));
+    ctx.fillText('DELIVERY  •  YETKAZIB BERISH', cx, h * (withWindow ? 0.67 : 0.68));
   });
 }
 

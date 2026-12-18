@@ -33,6 +33,7 @@ export const demoOrderService: OrderService = {
       paymentMethod: input.paymentMethod,
       notes: input.notes,
       location: input.location ?? null,
+      address: input.address ?? '',
       status: 'demo',
       isDemo: true,
     };

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Banknote, Check, Clock3, Loader2, MapPin, MapPinned, Pencil, X, NotebookPen, Phone, ShieldCheck, User } from 'lucide-react';
+import { Banknote, Check, Clock3, Loader2, MapPin, MapPinned, Pencil, NotebookPen, Phone, ShieldCheck, User } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { TextArea, TextField } from '../components/ui/Field';
 import { Button } from '../components/ui/Button';
@@ -26,6 +26,7 @@ interface Errors {
   fullName?: string;
   phone?: string;
   pickup?: string;
+  location?: string;
 }
 
 function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
@@ -56,6 +57,7 @@ export default function CheckoutPage() {
   const [notes, setNotes] = useState(cartNote);
   const [location, setLocation] = useState<GeoPoint | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [address, setAddress] = useState(profile.address ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const placed = useRef(false);
@@ -64,7 +66,8 @@ export default function CheckoutPage() {
     const e: Errors = {};
     if (fullName.trim().length < 2) e.fullName = 'Ism va familiyangizni kiriting';
     if (!isValidUzPhone(phone)) e.phone = "Telefon raqamini to'liq kiriting: +998 XX XXX XX XX";
-    if (!pickup) e.pickup = 'Olib ketish vaqtini tanlang';
+    if (!location) e.location = 'Yetkazib berish manzilini xaritada belgilang';
+    if (!pickup) e.pickup = 'Yetkazib berish vaqtini tanlang';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -88,9 +91,10 @@ export default function CheckoutPage() {
         pickupLabel: pickupLabelFor(slot),
         notes: notes.trim(),
         location,
+        address: address.trim(),
         paymentMethod: 'cash',
       });
-      profile.setProfile({ fullName: fullName.trim(), phone });
+      profile.setProfile({ fullName: fullName.trim(), phone, address: address.trim() });
       placed.current = true;
       clearCart();
       haptic.success();
@@ -112,7 +116,7 @@ export default function CheckoutPage() {
 
   return (
     <div>
-      <PageHeader title="Rasmiylashtirish" subtitle="Faqat olib ketish · naqd to'lov" back />
+      <PageHeader title="Rasmiylashtirish" subtitle="Yetkazib berish · naqd to'lov" back />
 
       <div className="space-y-4 px-5">
         {orderService.isDemo && <DemoNotice>{DEMO_ORDER_NOTICE}</DemoNotice>}
@@ -144,20 +148,13 @@ export default function CheckoutPage() {
           </div>
         </Section>
 
-        <Section step={2} title="Olib ketish vaqti">
-          <div className="mb-4 flex gap-3 rounded-2xl bg-surface p-3">
-            <MapPin className="mt-0.5 h-4.5 w-4.5 shrink-0 text-red" />
-            <div className="text-xs leading-relaxed">
-              <p className="font-semibold text-white">{restaurant.address}</p>
-              <p className="text-muted">{restaurant.pickupPoint}</p>
-            </div>
-          </div>
+        <Section step={2} title="Yetkazib berish vaqti">
           {!isOpen && (
             <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-warn">
               <Clock3 className="h-4 w-4" /> Bugun ish vaqti tugagan ({restaurant.hours.label}). Ertangi vaqtni tanlang.
             </p>
           )}
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="radiogroup" aria-label="Olib ketish vaqti">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="radiogroup" aria-label="Yetkazib berish vaqti">
             {slots.map((s) => {
               const active = s.value === pickup;
               return (
@@ -187,23 +184,20 @@ export default function CheckoutPage() {
           {errors.pickup && <p className="mt-2 text-xs font-medium text-red">{errors.pickup}</p>}
         </Section>
 
-        <Section step={3} title="Joylashuv (ixtiyoriy)">
+        <Section step={3} title="Yetkazib berish manzili">
           {location ? (
             <div className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
               <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-red/15 text-red">
                 <MapPinned className="h-5.5 w-5.5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold">Joylashuv belgilandi</p>
+                <p className="text-sm font-bold">Manzil xaritada belgilandi</p>
                 <p className="truncate text-xs text-muted">
                   {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
                 </p>
               </div>
               <button type="button" onClick={() => setMapOpen(true)} aria-label="Joylashuvni o'zgartirish" className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06]">
                 <Pencil className="h-4 w-4" />
-              </button>
-              <button type="button" onClick={() => setLocation(null)} aria-label="Joylashuvni olib tashlash" className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06]">
-                <X className="h-4 w-4" />
               </button>
             </div>
           ) : (
@@ -213,17 +207,30 @@ export default function CheckoutPage() {
                 haptic.tap();
                 setMapOpen(true);
               }}
-              className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-white/15 p-3.5 text-left transition hover:border-red/60"
+              aria-invalid={errors.location ? 'true' : undefined}
+              className={`flex w-full items-center gap-3 rounded-2xl border border-dashed p-3.5 text-left transition hover:border-red/60 ${errors.location ? 'border-red' : 'border-white/15'}`}
             >
               <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-red">
                 <MapPin className="h-5.5 w-5.5" />
               </div>
               <div className="flex-1">
                 <p className="text-sm font-bold">Xaritada belgilash</p>
-                <p className="text-xs text-muted">Restoran qayerdan kelayotganingizni biladi</p>
+                <p className="text-xs text-muted">Kuryer aynan shu nuqtaga olib keladi</p>
               </div>
             </button>
           )}
+          {errors.location && <p className="mt-2 text-xs font-medium text-red">{errors.location}</p>}
+          <div className="mt-3">
+            <TextField
+              id="address"
+              label="Manzil tafsilotlari (ixtiyoriy)"
+              placeholder="Uy, podyezd, qavat, xonadon, mo'ljal"
+              value={address}
+              maxLength={160}
+              onChange={(e) => setAddress(e.target.value)}
+              icon={<MapPinned className="h-4.5 w-4.5" />}
+            />
+          </div>
         </Section>
 
         <Section step={4} title="To'lov usuli">
@@ -305,6 +312,7 @@ export default function CheckoutPage() {
             onClose={() => setMapOpen(false)}
             onConfirm={(p) => {
               setLocation(p);
+              setErrors((e) => ({ ...e, location: undefined }));
               setMapOpen(false);
             }}
           />

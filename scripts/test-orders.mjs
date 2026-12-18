@@ -53,7 +53,7 @@ const base = () => ({
   customer: { fullName: 'Ali Valiyev', phone: '+998 90 123 45 67' },
   items: [{ productId: 'big-burger', quantity: 2, price: 1 }, { productId: 'cappuccino', variantId: 'katta', quantity: 1 }],
   pickupTime: 'asap', pickupLabel: 'Iloji boricha tez (~20 daqiqa)', notes: 'Piyozsiz <b>!</b>', paymentMethod: 'cash',
-  location: { lat: 41.3111, lng: 69.2797 },
+  location: { lat: 41.3111, lng: 69.2797 }, address: 'Chilonzor 9, 12-uy, 3-podyezd',
 });
 const req = (body, headers = {}) => new Request('http://x/api', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) });
 const res = async (r) => ({ status: r.status, data: await r.json().catch(() => null) });
@@ -79,6 +79,7 @@ check('sent by ADMIN bot to both admin chats', adminMsgs.length === 2 && adminMs
 check('customer confirmation by CUSTOMER bot', tgCalls.some((c) => c.bot === 'customer' && c.body.chat_id === 777));
 const m = adminMsgs[0].body;
 check('maps link in message', m.text.includes('https://maps.google.com/?q=41.3111,69.2797'));
+check('address in message', m.text.includes('🏠 Chilonzor 9, 12-uy, 3-podyezd'));
 check('HTML escaped', m.text.includes('&lt;b&gt;'));
 check('buttons: preparing + cancel', JSON.stringify(m.reply_markup.inline_keyboard[0].map((b) => b.callback_data)) === JSON.stringify([`st:${id}:preparing`, `st:${id}:cancelled`]));
 console.log('\n----- admin message -----\n' + m.text + '\n-------------------------\n');
@@ -138,7 +139,7 @@ check('qty 50 400', (await code({ ...base(), items: [{ productId: 'shaurma', qua
 check('bad phone 400', (await code({ ...base(), customer: { fullName: 'Ali', phone: '123' } })) === 400);
 check('card payment 400', (await code({ ...base(), paymentMethod: 'card' })) === 400);
 check('bad location 400', (await code({ ...base(), location: { lat: 200, lng: 0 } })) === 400);
-check('no location OK', (await code({ ...base(), location: null })) === 200);
+check('no location → 400', (await code({ ...base(), location: null })) === 400);
 check('bad json 400', (await code('{oops')) === 400);
 tgFail = true;
 check('Telegram down → 502', (await code(base())) === 502);

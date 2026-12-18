@@ -107,7 +107,7 @@ export default function ProductPage() {
           {[
             product.portion
               ? { icon: PackageCheck, label: product.portion, sub: 'uzunligi' }
-              : { icon: PackageCheck, label: product.variants ? `${product.variants.length} xil` : 'Pickup', sub: product.variants ? 'hajm' : 'olib ketish' },
+              : { icon: PackageCheck, label: product.variants ? `${product.variants.length} xil` : 'Yetkazib', sub: product.variants ? 'hajm' : 'berish' },
             { icon: Clock3, label: `~${restaurant.prepMinutes} daq`, sub: 'tayyorlash' },
             isCold ? { icon: Snowflake, label: 'Sovuq', sub: 'ichimlik' } : { icon: Flame, label: 'Issiq', sub: 'tayyorlanadi' },
           ].map(({ icon: Icon, label, sub }) => (

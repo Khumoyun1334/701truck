@@ -78,7 +78,7 @@ function Hero() {
           <div className="mt-5 grid grid-cols-3 gap-2 text-center">
             {[
               { icon: Clock3, label: restaurant.hours.is24h ? '24/7' : restaurant.hours.label, sub: 'ochiq' },
-              { icon: MapPin, label: 'Olib ketish', sub: 'pickup' },
+              { icon: MapPin, label: 'Yetkazib', sub: 'berish' },
               { icon: Banknote, label: 'Naqd pul', sub: "to'lov" },
             ].map(({ icon: Icon, label, sub }) => (
               <div key={label} className="rounded-2xl border border-white/[0.06] bg-card/70 px-2 py-3">
@@ -182,8 +182,8 @@ function OffersSection() {
 const reasons = [
   { icon: Clock3, title: '24/7 ochiq', text: 'Kechayu kunduz — istalgan vaqtda buyurtma bering.' },
   { icon: Coffee, title: 'Kofe 2 xil hajmda', text: "Katta yoki kichkina — o'zingizga qulayini tanlang." },
-  { icon: Timer, title: 'Navbatsiz', text: "Oldindan buyurtma bering — tayyor bo'lganda olib keting." },
-  { icon: Banknote, title: 'Oddiy to‘lov', text: 'Olib ketish vaqtida naqd pul bilan to‘laysiz.' },
+  { icon: Timer, title: 'Navbatsiz', text: "Buyurtma bering — issiq holda eshigingizgacha yetkazamiz." },
+  { icon: Banknote, title: 'Oddiy to‘lov', text: 'Yetkazib berilganda kuryerga naqd pul bilan to‘laysiz.' },
 ];
 
 function WhySection() {
@@ -222,21 +222,21 @@ function InfoSection() {
             <MapPin className="mt-0.5 h-4.5 w-4.5 shrink-0 text-red" />
             <div>
               <p className="font-semibold">{restaurant.address}</p>
-              <p className="text-xs text-muted">{restaurant.pickupPoint}</p>
+              <p className="text-xs text-muted">Oshxona manzili · shahar bo'ylab yetkazib beramiz</p>
             </div>
           </div>
           <div className="flex gap-3">
             <Clock3 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-red" />
             <div>
               <p className="font-semibold">{restaurant.hours.label}</p>
-              <p className="text-xs text-muted">Faqat olib ketish (pickup)</p>
+              <p className="text-xs text-muted">Yetkazib berish</p>
             </div>
           </div>
           <div className="flex gap-3">
             <Banknote className="mt-0.5 h-4.5 w-4.5 shrink-0 text-red" />
             <div>
               <p className="font-semibold">Faqat naqd pul</p>
-              <p className="text-xs text-muted">Buyurtmani olishda to'lanadi</p>
+              <p className="text-xs text-muted">Yetkazib berilganda to'lanadi</p>
             </div>
           </div>
         </div>

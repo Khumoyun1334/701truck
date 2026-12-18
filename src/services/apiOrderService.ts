@@ -65,6 +65,7 @@ export const apiOrderService: OrderService = {
           notes: input.notes,
           paymentMethod: input.paymentMethod,
           location: input.location ?? null,
+      address: input.address ?? '',
         }),
       });
     } catch {
@@ -87,6 +88,7 @@ export const apiOrderService: OrderService = {
       paymentMethod: input.paymentMethod,
       notes: input.notes,
       location: input.location ?? null,
+      address: input.address ?? '',
       status: 'received',
       isDemo: false,
     };

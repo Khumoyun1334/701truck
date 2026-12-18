@@ -178,7 +178,7 @@ export default function ProfilePage() {
           <Logo size="md" />
           <p className="mt-4 text-sm leading-relaxed text-white/75">
             701 TRUCK — qora food truck ichida joylashgan kofexona va fast food. Cho'g'da pishgan nonkabob, qarsildoq lavash, hot dog va
-            yangi damlangan kofe. Oldindan buyurtma bering va navbatsiz olib keting.
+            yangi damlangan kofe. Buyurtma bering — eshigingizgacha yetkazib beramiz.
           </p>
         </section>
 

@@ -5,7 +5,9 @@ import { getTelegramUser } from '../lib/telegram';
 interface ProfileState {
   fullName: string;
   phone: string;
-  setProfile: (p: { fullName?: string; phone?: string }) => void;
+  /** Delivery address details (house, entrance, floor…). */
+  address: string;
+  setProfile: (p: { fullName?: string; phone?: string; address?: string }) => void;
   reset: () => void;
 }
 
@@ -15,8 +17,9 @@ export const useProfileStore = create<ProfileState>()(
     (set) => ({
       fullName: '',
       phone: '',
+      address: '',
       setProfile: (p) => set((s) => ({ ...s, ...p })),
-      reset: () => set({ fullName: '', phone: '' }),
+      reset: () => set({ fullName: '', phone: '', address: '' }),
     }),
     { name: '701truck:profile', version: 1, storage: createJSONStorage(() => localStorage) },
   ),

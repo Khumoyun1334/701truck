@@ -11,17 +11,16 @@ export const restaurant = {
   phone: '+998 90 000 07 01',
   telegram: '@truck701',
   address: "Toshkent sh., Chilonzor tumani (demo manzil)",
-  pickupPoint: 'Qora 701 TRUCK furgoni yonidagi tarqatish oynasi',
   /** From the official menu: "24/7 ochiq". Set is24h to false and fill open/close for fixed hours. */
   hours: { is24h: true, open: '00:00', close: '24:00', label: '24/7 ochiq' },
-  /** Minutes the kitchen needs before the earliest pickup slot. */
-  prepMinutes: 20,
+  /** Minutes until the earliest delivery slot (cooking + courier). */
+  prepMinutes: 40,
   pickupSlotStepMinutes: 15,
   currency: "so'm",
 } as const;
 
 export const CASH_NOTICE =
-  "To'lov buyurtmani olib ketish vaqtida naqd pul orqali amalga oshiriladi.";
+  "To'lov buyurtma yetkazib berilganda kuryerga naqd pul orqali amalga oshiriladi.";
 
 export const DEMO_ORDER_NOTICE =
   "Bu demo buyurtma. U restoranga yuborilmaydi — faqat qurilmangizda saqlanadi.";

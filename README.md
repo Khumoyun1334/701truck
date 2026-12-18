@@ -2,9 +2,9 @@
 
 Premium black-and-red ordering app for **701 TRUCK — Coffee & Fast Food**, built as a Telegram Mini App.
 
-- **Orders go to Telegram.** Inside Telegram, orders are sent by a small Vercel Function (`api/orders.ts`) to the restaurant's Telegram chat. There is no database.
-- **Pickup only.** Customers collect their orders; there is no delivery.
-- **Cash only.** Payment is made in cash at pickup.
+- **Orders go to Telegram.** Inside Telegram, orders are sent by a small Vercel Function (`api/orders.ts`) to the admin bot. Statuses are kept in Upstash Redis.
+- **Delivery.** Customers pick the delivery point on a map; a courier brings the order.
+- **Cash only.** Payment is made in cash to the courier on delivery.
 - **Real menu.** Fast food and Coffee items and prices come from the official 701 TRUCK menu. Coffee has two sizes (Katta / Kichkina).
 - **Demo orders in a normal browser.** Outside Telegram the app uses demo orders, which are saved in `localStorage` and **not sent to the restaurant**. The UI labels them "Demo".
 
@@ -18,7 +18,7 @@ Premium black-and-red ordering app for **701 TRUCK — Coffee & Fast Food**, bui
 | Menu | 6 categories (Nonkabob, Lavash, Shaurma va Haggi, Burger, Hot Dog, Coffee), sticky search, animated category pills with counts, URL-synced filter (`#/menu?category=coffee`) |
 | Product | Large photo with 3D tilt, description, portion, demo price, quantity stepper, add to cart, related items |
 | Cart | Add/remove, +/- quantity, order note, subtotal/total, empty state, animated counters, persisted in `localStorage` |
-| Checkout | Name, Uzbek phone mask (`+998 XX XXX XX XX`), pickup time slots built from opening hours, cash-only payment, order summary, validation |
+| Checkout | Name, Uzbek phone mask (`+998 XX XXX XX XX`), delivery time slots built from opening hours, required map location + address details, cash-only payment, order summary, validation |
 | Orders | Demo confirmation animation, order history with details and re-order |
 | Profile | Local demo profile (pre-filled from Telegram when opened in Telegram), previous orders, about, contacts |
 | Admin preview | Read-only view of the menu data (`#/admin`, linked from Profile) |
@@ -94,7 +94,7 @@ api/                        Vercel Functions (see "Orders: customer bot + admin 
 
 The official logo is `public/brand/logo.png` (set via `logoUrl` in `src/config/restaurant.ts`). The current file is 150×150 px; a 512×512 px or larger version, or an SVG, will look sharper on phone screens. If the image fails to load, the app falls back to a vector wordmark. The 3D truck's livery is drawn on canvases (`src/components/three/brandTextures.ts`).
 
-Opening hours are set to **24/7** (`hours.is24h` in `src/config/restaurant.ts`), so pickup times are offered for the next 6 hours.
+Opening hours are set to **24/7** (`hours.is24h` in `src/config/restaurant.ts`), so delivery times are offered for the next 6 hours.
 
 **The phone, Telegram handle and address in `src/config/restaurant.ts` are still demo values.** The UI labels them "Demo ma'lumot" until `isDemoContactInfo` is set to `false`.
 
@@ -121,8 +121,8 @@ Customer "Buyurtmalar" page ◀── /api/my-orders ◀── Redis ◀── /
 ```
 
 - **Two bots.** The customer bot opens the Mini App. The admin bot is a separate bot without a Mini App: it only receives orders as text messages.
-- **Admin message:** items, total, pickup time, name, phone, Telegram link, note, and a Google Maps link to the point the customer picked (location is optional).
-- **Status buttons:** Yangi → Tayyorlanmoqda → Tayyor → Berildi, or Bekor qilish. Pressing one updates the message for every admin chat, saves the status, and tells the customer through the customer bot (preparing, ready, cancelled). Only chats or users listed in `ADMIN_CHAT_ID` can press them.
+- **Admin message:** items, total, delivery time, name, phone, Telegram link, note, and a Google Maps link to the delivery point the customer picked (required), plus optional address details.
+- **Status buttons:** Yangi → Tayyorlanmoqda → Yetkazishga chiqdi → Yetkazildi, or Bekor qilish. Pressing one updates the message for every admin chat, saves the status, and tells the customer through the customer bot (preparing, ready, cancelled). Only chats or users listed in `ADMIN_CHAT_ID` can press them.
 - **Customer side:** the Orders page fetches statuses from `/api/my-orders` (verified with initData) and refreshes every 20 seconds.
 - **Security:** customer requests need a valid Telegram `initData` signature under 24 hours old. Browser prices are ignored. The admin webhook needs Telegram's secret-token header.
 - **Without Redis** orders still reach the admin bot, but without status buttons.

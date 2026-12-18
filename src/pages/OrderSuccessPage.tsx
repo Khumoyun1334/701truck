@@ -50,7 +50,7 @@ export default function OrderSuccessPage() {
           <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted">
             {order.isDemo
               ? "Buyurtma ma'lumotlari faqat shu qurilmada saqlandi. Restoran bu buyurtmani olmagan."
-              : `Buyurtmangiz 701 TRUCK'ga yuborildi. Belgilangan vaqtda kelib, olib keting.`}
+              : `Buyurtmangiz 701 TRUCK'ga yuborildi. Belgilangan vaqtda kuryer yetkazib beradi.`}
           </p>
         </motion.div>
       </div>

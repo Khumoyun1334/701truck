@@ -50,6 +50,8 @@ export interface OrderRequest {
   paymentMethod: 'cash';
   /** Point the customer picked on the map (optional). */
   location?: { lat: number; lng: number } | null;
+  /** Delivery address details (house, entrance, floor…). */
+  address?: string;
 }
 
 export interface PricedItem {
@@ -79,8 +81,9 @@ export function priceOrder(body: unknown) {
   if (b.paymentMethod !== 'cash') throw new BadRequest("Faqat naqd to'lov mavjud");
   const pickupTime = str(b.pickupTime, 40);
   const pickupLabel = str(b.pickupLabel, 80);
-  if (!pickupTime || !pickupLabel) throw new BadRequest('Olib ketish vaqti tanlanmagan');
+  if (!pickupTime || !pickupLabel) throw new BadRequest('Yetkazib berish vaqti tanlanmagan');
   const notes = str(b.notes, 300);
+  const address = str(b.address, 160);
 
   if (!Array.isArray(b.items) || b.items.length === 0) throw new BadRequest("Savat bo'sh");
   if (b.items.length > 40) throw new BadRequest("Juda ko'p mahsulot");
@@ -98,8 +101,9 @@ export function priceOrder(body: unknown) {
     return { productId: raw.productId, name: entry.name, price: entry.price, quantity };
   });
 
-  let location: { lat: number; lng: number } | null = null;
-  if (b.location != null) {
+  if (b.location == null) throw new BadRequest('Yetkazib berish manzili belgilanmagan');
+  let location: { lat: number; lng: number };
+  {
     const lat = Number(b.location.lat);
     const lng = Number(b.location.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
@@ -109,7 +113,7 @@ export function priceOrder(body: unknown) {
   }
 
   const total = items.reduce((n, i) => n + i.price * i.quantity, 0);
-  return { customer: { fullName, phone }, items, total, pickupTime, pickupLabel, notes, location };
+  return { customer: { fullName, phone }, items, total, pickupTime, pickupLabel, notes, location, address };
 }
 
 export function generateOrderId() {
@@ -131,8 +135,8 @@ export const STATUSES: Status[] = ['received', 'preparing', 'ready', 'completed'
 export const statusText: Record<Status, string> = {
   received: '🆕 Yangi',
   preparing: '👨‍🍳 Tayyorlanmoqda',
-  ready: '✅ Tayyor',
-  completed: '📦 Berildi',
+  ready: '🚚 Yetkazilmoqda',
+  completed: '📦 Yetkazildi',
   cancelled: '❌ Bekor qilindi',
 };
 
@@ -140,7 +144,7 @@ export const statusText: Record<Status, string> = {
 export const nextActions: Record<Status, Status[]> = {
   received: ['preparing', 'cancelled'],
   preparing: ['ready', 'cancelled'],
-  ready: ['completed'],
+  ready: ['completed', 'cancelled'],
   completed: [],
   cancelled: [],
 };
@@ -148,8 +152,8 @@ export const nextActions: Record<Status, Status[]> = {
 const actionLabel: Record<Status, string> = {
   received: 'Yangi',
   preparing: '👨‍🍳 Tayyorlanmoqda',
-  ready: '✅ Tayyor',
-  completed: '📦 Berildi',
+  ready: '🚚 Yetkazishga chiqdi',
+  completed: '📦 Yetkazildi',
   cancelled: '❌ Bekor qilish',
 };
 
@@ -184,14 +188,15 @@ export function adminMessage(id: string, order: PricedOrder, user: TgUser, statu
     ...lines,
     '',
     `<b>Jami: ${fmt(order.total)}</b> · naqd pul`,
-    `🕒 Olib ketish: <b>${esc(order.pickupLabel)}</b>`,
+    `🕒 Yetkazish: <b>${esc(order.pickupLabel)}</b>`,
     '',
     `👤 ${esc(order.customer.fullName)}`,
     `📞 ${esc(order.customer.phone)}`,
     `💬 <a href="tg://user?id=${user.id}">${esc(tgName)}</a>${user.username ? ` (@${esc(user.username)})` : ''}`,
     ...(order.notes ? [`📝 ${esc(order.notes)}`] : []),
     '',
-    order.location ? `📍 <a href="${mapsLink(order.location)}">Joylashuv — Google Maps'da ochish</a>` : '📍 Joylashuv belgilanmagan',
+    ...(order.address ? [`🏠 ${esc(order.address)}`] : []),
+    `📍 <a href="${mapsLink(order.location)}">Manzil — Google Maps'da ochish</a>`,
   ].join('\n');
 }
 
@@ -203,8 +208,8 @@ export function customerMessage(id: string, order: PricedOrder) {
     ...order.items.map((i) => `• ${i.quantity} × ${esc(i.name)}${i.variantLabel ? ` (${esc(i.variantLabel)})` : ''}`),
     '',
     `Jami: <b>${fmt(order.total)}</b>`,
-    `Olib ketish: ${esc(order.pickupLabel)}`,
-    `To'lov: naqd pul, buyurtmani olishda.`,
+    `Yetkazish: ${esc(order.pickupLabel)}`,
+    `To'lov: naqd pul, yetkazib berilganda.`,
   ].join('\n');
 }
 
@@ -215,6 +220,8 @@ export function customerStatusMessage(id: string, status: Status): string | null
       return `👨‍🍳 Buyurtmangiz #${id} tayyorlanmoqda.`;
     case 'ready':
       return `🚚 Buyurtmangiz #${id} tayyor va yetkazilmoqda! To'lov naqd pul orqali.`;
+    case 'completed':
+      return `📦 Buyurtmangiz #${id} yetkazildi. Yoqimli ishtaha! 701 TRUCK'ni tanlaganingiz uchun rahmat.`;
     case 'cancelled':
       return `❌ Buyurtmangiz #${id} bekor qilindi. Savollar bo'lsa, restoran bilan bog'laning.`;
     default:

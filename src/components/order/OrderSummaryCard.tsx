@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Banknote, Clock3, Hash, NotebookPen, Phone, User } from 'lucide-react';
+import { Banknote, Clock3, Hash, MapPin, NotebookPen, Phone, User } from 'lucide-react';
 import type { Order } from '../../types';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { ProductImage } from '../product/ProductImage';
@@ -9,8 +9,8 @@ export const statusLabel: Record<Order['status'], string> = {
   demo: 'Demo — yuborilmagan',
   received: 'Qabul qilindi',
   preparing: 'Tayyorlanmoqda',
-  ready: 'Tayyor',
-  completed: 'Berildi',
+  ready: 'Yetkazilmoqda',
+  completed: 'Yetkazildi',
   cancelled: 'Bekor qilindi',
 };
 
@@ -36,8 +36,11 @@ export function OrderSummaryCard({ order }: { order: Order }) {
       </div>
       <div className="mt-3 divide-y divide-white/[0.06]">
         <Row icon={<Hash className="h-4 w-4" />} label="Holat" value={statusLabel[order.status]} />
-        <Row icon={<Clock3 className="h-4 w-4" />} label="Olib ketish" value={order.pickupLabel} />
-        <Row icon={<Banknote className="h-4 w-4" />} label="To'lov" value="Naqd pul (olishda)" />
+        <Row icon={<Clock3 className="h-4 w-4" />} label="Yetkazish vaqti" value={order.pickupLabel} />
+        {(order.location || order.address) && (
+          <Row icon={<MapPin className="h-4 w-4" />} label="Manzil" value={order.address || 'Xaritada belgilangan'} />
+        )}
+        <Row icon={<Banknote className="h-4 w-4" />} label="To'lov" value="Naqd pul (yetkazilganda)" />
         <Row icon={<User className="h-4 w-4" />} label="Mijoz" value={order.customer.fullName} />
         <Row icon={<Phone className="h-4 w-4" />} label="Telefon" value={order.customer.phone} />
       </div>

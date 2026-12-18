@@ -91,6 +91,8 @@ export interface Order {
   notes: string;
   /** Point the customer picked on the map (optional). */
   location?: GeoPoint | null;
+  /** Delivery address details typed by the customer. */
+  address?: string;
   status: OrderStatus;
   /** true for every order created by the frontend-only demo service */
   isDemo: boolean;
@@ -104,4 +106,5 @@ export interface CreateOrderInput {
   notes: string;
   paymentMethod: PaymentMethod;
   location?: GeoPoint | null;
+  address?: string;
 }

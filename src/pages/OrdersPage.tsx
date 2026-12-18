@@ -75,7 +75,7 @@ function OrderItem({ order }: { order: Order }) {
             <p className="mt-0.5 text-sm font-bold">{formatPrice(order.total)}</p>
           </div>
           <div>
-            <p className="text-muted">Olib ketish</p>
+            <p className="text-muted">Yetkazish</p>
             <p className="mt-0.5 truncate text-sm font-bold">{order.pickupLabel.replace(/\s*\(.*\)/, '')}</p>
           </div>
           <div>

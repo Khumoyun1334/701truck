@@ -104,7 +104,7 @@ export function useCartDetails() {
   }
   const count = items.reduce((n, i) => n + i.quantity, 0);
   const subtotal = items.reduce((n, i) => n + i.lineTotal, 0);
-  // Pickup only: no delivery fee, no service fee. Total equals subtotal.
+  // No delivery or service fee is added in the app. Total equals subtotal.
   return { items, count, subtotal, total: subtotal };
 }
 
